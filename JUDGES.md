@@ -4,7 +4,7 @@ Countersign lets AI agents change regulated software requirements in Jira, with 
 
 ## 1. Install (2 minutes)
 
-1. Open the installation link: **INSTALL_LINK_HERE**. Install on your site, then **also connect Confluence** when asked (needed for step 6).
+1. Open the [installation link](https://developer.atlassian.com/console/install/e817b98a-033b-46c1-a1e3-aee1ada392e7?signature=AYABeJFt5toq5cwj1fgNB1HfsGgAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBar9IN%2BIoTpHEDQZ66KcZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDL2WMWWr7RyDeJ%2BkkAIBEIA73WduRQ7qczqypsXlU%2FXe1w%2BsWXx%2BcrVPKtaeshDB%2FIiM%2BcfQmpG7hjC%2FQZVmLKHL2xWapQTzeu%2F%2FiyUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFXJ1cWDi2LV02Koq5EkvsMAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMIy58d9lSUNrnC%2BVDAgEQgDun1ZbhegfKxLI2SQMUXIG5oU5swZd%2B9DwBHnuuS1jBRUS%2BY%2Ff17U%2BMPYOigTcSdDpFJB%2BD14KuviVLYgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEARRtOO4ElymIjkQs%2FoumbwYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwKLqcEFTZvRGIAsIcCARCAO0UNBZ4x8PHMO44NJXHxtV1E045diSbgXYNU%2FyiHTAw8yOCP2TJFuHdbg8HBw7hJtR1hTya0pW%2FCG5yaAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJBlF3uNx0eTGTEVjDe3rkP%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ9SBP19cfJkarAlIbdnSU0qTOANdRllXbnD2vsr%2BnTHIjOvSL0Gz18W%2FHsT%2FOarHBRiqdE%2BiHaVkKHZ6S6PgKDLhk%3D&product=jira&product=confluence). Install on your site, then **also connect Confluence** when asked (needed for step 6).
 2. You need to be a site admin, because loading the sample creates a Jira project and edits its workflow.
 
 ## 2. Load the sample (30 seconds)
@@ -76,7 +76,7 @@ With the Countersign agent:
 The same 4 tools are exposed through `rovo:mcp`. There is deliberately **no countersign tool**: only people can sign.
 
 1. A site admin turns them on: **admin.atlassian.com → Apps → Sites → *your site* → Connected apps → Countersign → turn on the tools**.
-2. Add the MCP server `https://mcp.atlassian.com/forge/APP_UUID_HERE` to the client, and approve the OAuth consent.
+2. Add the MCP server `https://mcp.atlassian.com/forge/e817b98a-033b-46c1-a1e3-aee1ada392e7` to the client, and approve the OAuth consent.
 3. Ask the client to work on CR-104. It calls `get-regulated-context` before editing, and its change raises the same obligations as in step 4.
 
 If the client lists no tools, select **Disable tools** and then **Enable tools** once on the same admin screen. This is a known Atlassian issue with apps that are connected to both Jira and Confluence.

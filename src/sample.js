@@ -122,6 +122,9 @@ async function addReleaseGate(projectId, releaseTypeId) {
   const gate = { ruleKey: 'forge:expression-validator', parameters: { key: rule.id, config: '{}', disabled: 'false', tag: '' } };
   let changed = false;
   for (const t of wf?.transitions || []) {
+    // Drop a gate left by another environment of this app (e.g. development before production).
+    const stale = (v) => v.parameters?.key?.endsWith('/static/release-gate') && v.parameters.key !== rule.id;
+    if (t.validators?.some(stale)) { t.validators = t.validators.filter((v) => !stale(v)); changed = true; }
     if (!done.has(t.toStatusReference) || t.validators?.some((v) => v.parameters?.key === rule.id)) continue;
     t.validators = [...(t.validators || []), gate];
     changed = true;
