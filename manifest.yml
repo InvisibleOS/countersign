@@ -1,0 +1,184 @@
+modules:
+  jira:issuePanel:
+    - key: countersign-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Countersign
+      icon: resource:icons;countersign.svg
+  jira:issueContext:
+    - key: countersign-context
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Trace and sign-off
+      label: Countersign
+      dynamicProperties:
+        function: fn-context-status
+  jira:globalPage:
+    - key: countersign-home
+      resource: home
+      resolver:
+        function: resolver
+      render: native
+      title: Countersign
+      icon: resource:icons;countersign.svg
+  trigger:
+    - key: controlled-item-changed
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+  jira:workflowValidator:
+    - key: release-gate
+      name: Countersign release gate
+      description: Blocks a release record while any trace link is suspect or any change (by a person or an AI agent) is not countersigned.
+      function: validate-release
+      projectTypes:
+        - company-managed
+        - team-managed
+  action:
+    - key: get-regulated-context
+      name: Get regulated context
+      function: fn-context
+      actionVerb: GET
+      description: "Get a regulated Jira item's context: kind, IEC 62304 safety class, trace chain to risk controls, hazards and tests, and open obligations. For a change request, covers every item it refers to. Call before any change."
+      inputs:
+        issueKey:
+          title: Work item key or reference
+          type: string
+          required: true
+          description: A Jira work item key such as PUMP-6, or a regulated reference such as SRS-12.
+    - key: propose-change
+      name: Propose change to regulated item
+      function: fn-propose
+      actionVerb: UPDATE
+      description: Change a regulated item's summary or description for the user. Recorded with the AI agent as author; linked items become suspect; unapproved until a person countersigns it in Jira.
+      inputs:
+        issueKey:
+          title: Work item key or reference
+          type: string
+          required: true
+          description: The regulated item to change, such as PUMP-6 or SRS-12.
+        newDescription:
+          title: New description
+          type: string
+          required: false
+          description: The complete new description text of the item.
+        newSummary:
+          title: New summary
+          type: string
+          required: false
+          description: The complete new summary, keeping the reference prefix (for example "SRS-12 ...").
+        rationale:
+          title: Rationale
+          type: string
+          required: true
+          description: Why the change is made, citing its source such as a change request key.
+    - key: get-release-readiness
+      name: Get release readiness
+      function: fn-readiness
+      actionVerb: GET
+      description: "Say whether the release is blocked: open obligations (suspect links, changes awaiting human countersignature, and who or which agent caused them) and traceability coverage gaps."
+      inputs:
+        release:
+          title: Release
+          type: string
+          required: false
+          description: Optional release name. The controlled project has one active release.
+    - key: list-agent-changes
+      name: List AI agent changes
+      function: fn-agent-changes
+      actionVerb: GET
+      description: List changes AI agents or apps made to regulated items, with rationale, the person the agent acted for, and the human countersignatures so far. Optional safety class filter.
+      inputs:
+        safetyClass:
+          title: Software safety class
+          type: string
+          required: false
+          description: Optional IEC 62304 software safety class to filter by, A, B or C.
+  rovo:skill:
+    - key: regulated-change
+      source:
+        dir: skills/regulated-change
+      dependencies:
+        tools:
+          - get-regulated-context
+          - propose-change
+          - get-release-readiness
+          - list-agent-changes
+  rovo:agent:
+    - key: countersign-agent
+      name: Countersign
+      description: Change regulated (IEC 62304) work items safely, explain trace impact and release readiness. Only people can countersign.
+      icon: resource:icons;countersign.svg
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - What is blocking release 2.4.0?
+        - Show every AI agent change to Class C items and who signed off
+        - What would changing SRS-12 affect?
+        - Work on CR-104
+      actions:
+        - get-regulated-context
+        - propose-change
+        - get-release-readiness
+        - list-agent-changes
+      skills:
+        - regulated-change
+  rovo:mcp:
+    - key: countersign-mcp
+      name: Countersign
+      tools:
+        - get-regulated-context
+        - propose-change
+        - get-release-readiness
+        - list-agent-changes
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: validate-release
+      handler: index.validateRelease
+    - key: fn-context
+      handler: index.getRegulatedContext
+    - key: fn-propose
+      handler: index.proposeChange
+    - key: fn-readiness
+      handler: index.getReleaseReadiness
+    - key: fn-agent-changes
+      handler: index.listAgentChanges
+    - key: fn-context-status
+      handler: index.contextStatus
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: home
+    path: src/frontend/home.jsx
+  - key: icons
+    path: static/icons
+  - key: agent-prompt
+    path: resources/agent
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - storage:app
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/e817b98a-033b-46c1-a1e3-aee1ada392e7
+  rovo:
+    tag: csign
+    description: Traceability and human countersign for AI-agent changes in regulated software
+    keywords:
+      - traceability
+      - iec-62304
+      - sign-off
