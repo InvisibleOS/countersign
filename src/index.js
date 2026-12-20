@@ -6,6 +6,7 @@ const store = require('./store');
 const svc = require('./service');
 const { loadSample } = require('./sample');
 const { briefIssue, regulatedContext } = require('./brief');
+const { exportRecord } = require('./confluence');
 
 // ---- UI resolvers (issue panel + global page) -----------------------------------------
 const resolver = new Resolver();
@@ -32,6 +33,8 @@ resolver.define('getOverview', async () => {
 });
 
 resolver.define('loadSample', () => loadSample());
+
+resolver.define('exportRecord', (req) => exportRecord(req.context.accountId));
 
 exports.resolver = resolver.getDefinitions();
 

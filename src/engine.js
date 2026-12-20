@@ -209,6 +209,25 @@ function readiness(graph, openObligations) {
   return { ready: gaps.length === 0 && openObligations.length === 0, gaps, open: openObligations };
 }
 
+// Trace matrix: one row per (requirement, verification test), with its risk controls and hazards.
+// A requirement with no test gets one row with test null. Shared by the Jira page and the Confluence record.
+function traceMatrix(graph, openObligations = []) {
+  const ofKind = (edges, kind) => edges.map((x) => x.key).filter((k) => graph.nodes[k].kind === kind);
+  const byRef = (a, b) => a.summary.localeCompare(b.summary, undefined, { numeric: true });
+  const rows = [];
+  for (const req of Object.values(graph.nodes).filter((n) => n.kind === 'requirement').sort(byRef)) {
+    const riskControls = ofKind(graph.up[req.key], 'riskControl');
+    const hazards = [...new Set(riskControls.flatMap((rc) => ofKind(graph.up[rc], 'hazard')))];
+    const tests = ofKind(graph.down[req.key], 'test');
+    for (const test of tests.length ? tests : [null]) {
+      const keys = [req.key, test, ...riskControls, ...hazards].filter(Boolean);
+      const traced = !!test && !openObligations.some((o) => keys.includes(o.item));
+      rows.push({ hazards, riskControls, requirement: req.key, test, traced });
+    }
+  }
+  return rows;
+}
+
 // Human-readable reason a release is blocked, quoting the chain (used by the workflow validator).
 function blockMessage(graph, r) {
   if (r.ready) return '';
@@ -279,6 +298,7 @@ module.exports = {
   obligationsForChange,
   signBlocker,
   readiness,
+  traceMatrix,
   blockMessage,
   sha256,
   canonical,

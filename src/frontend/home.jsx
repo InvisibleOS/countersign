@@ -1,48 +1,38 @@
 // Countersign global page: release readiness, trace matrix, audit trail and setup.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Button, Code, DynamicTable, EmptyState, Heading, Inline, List, ListItem, Lozenge, SectionMessage, Spinner,
+  Button, Code, DynamicTable, EmptyState, Heading, Inline, Link, List, ListItem, Lozenge, SectionMessage, Spinner,
   Stack, Tab, TabList, TabPanel, Tabs, Text, Strong, Em,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ActorLine, ActorLozenge, ClassLozenge, ItemLink, actorText, when } from './common';
+import { ActorLine, ActorLozenge, ClassLozenge, ItemLink, actorText, titleOf, when } from './common';
 
-// One row per (requirement, verification test), with its risk control and hazard upstream.
+// The engine's trace matrix: one row per (requirement, verification test).
 function matrixRows(r) {
   const openOn = (k) => r.open.filter((o) => o.item === k);
   const cell = (k) => {
     if (!k) return <Text><Em>none</Em></Text>;
     const open = openOn(k);
+    const suspect = open.some((o) => o.kind === 'suspect');
     return (
       <Inline space="space.050" alignBlock="center">
         <ItemLink k={k} summary={r.nodes[k].summary} />
-        {open.length ? <Lozenge appearance={open.some((o) => o.kind === 'suspect') ? 'removed' : 'moved'}>{open.some((o) => o.kind === 'suspect') ? 'suspect' : 'sign'}</Lozenge> : null}
+        {open.length ? <Lozenge appearance={suspect ? 'removed' : 'moved'}>{suspect ? 'suspect' : 'sign'}</Lozenge> : null}
       </Inline>
     );
   };
-  const ofKind = (keys, kind) => keys.filter((k) => r.nodes[k].kind === kind);
-  const rows = [];
-  const reqs = Object.values(r.nodes).filter((n) => n.kind === 'requirement').sort((a, b) => a.summary.localeCompare(b.summary, undefined, { numeric: true }));
-  for (const req of reqs) {
-    const rcs = ofKind(r.up[req.key].map((e) => e.key), 'riskControl');
-    const hazards = rcs.flatMap((rc) => ofKind(r.up[rc].map((e) => e.key), 'hazard'));
-    const tests = ofKind(r.down[req.key].map((e) => e.key), 'test');
-    for (const t of tests.length ? tests : [null]) {
-      const blocked = [req.key, t, ...rcs, ...hazards].filter(Boolean).some((k) => openOn(k).length) || !t;
-      rows.push({
-        key: `${req.key}-${t}`,
-        cells: [
-          { key: 'h', content: <Stack>{hazards.length ? hazards.map((h) => <ItemLink key={h} k={h} summary={r.nodes[h].summary} />) : <Text><Em>n/a</Em></Text>}</Stack> },
-          { key: 'rc', content: <Stack>{rcs.length ? rcs.map((rc) => <React.Fragment key={rc}>{cell(rc)}</React.Fragment>) : <Text><Em>n/a</Em></Text>}</Stack> },
-          { key: 'req', content: <Stack><Inline space="space.050">{cell(req.key)}</Inline><Text>{req.summary.split(' ').slice(1).join(' ')}</Text></Stack> },
-          { key: 'cls', content: <ClassLozenge cls={req.safetyClass} /> },
-          { key: 'vt', content: <Stack>{cell(t)}{t ? <Text>{r.nodes[t].summary.split(' ').slice(1).join(' ')}</Text> : null}</Stack> },
-          { key: 'st', content: blocked ? <Lozenge appearance="removed" isBold>Open</Lozenge> : <Lozenge appearance="success" isBold>Traced</Lozenge> },
-        ],
-      });
-    }
-  }
-  return rows;
+  const many = (ks, render) => <Stack>{ks.length ? ks.map(render) : <Text><Em>n/a</Em></Text>}</Stack>;
+  return r.matrix.map((m) => ({
+    key: `${m.requirement}-${m.test}`,
+    cells: [
+      { key: 'h', content: many(m.hazards, (h) => <ItemLink key={h} k={h} summary={r.nodes[h].summary} />) },
+      { key: 'rc', content: many(m.riskControls, (rc) => <React.Fragment key={rc}>{cell(rc)}</React.Fragment>) },
+      { key: 'req', content: <Stack>{cell(m.requirement)}<Text>{titleOf(r.nodes[m.requirement].summary)}</Text></Stack> },
+      { key: 'cls', content: <ClassLozenge cls={r.nodes[m.requirement].safetyClass} /> },
+      { key: 'vt', content: <Stack>{cell(m.test)}{m.test ? <Text>{titleOf(r.nodes[m.test].summary)}</Text> : null}</Stack> },
+      { key: 'st', content: m.traced ? <Lozenge appearance="success" isBold>Traced</Lozenge> : <Lozenge appearance="removed" isBold>Open</Lozenge> },
+    ],
+  }));
 }
 
 function Readiness({ r }) {
@@ -87,10 +77,11 @@ function Audit({ audit }) {
   const detail = (a) => {
     if (a.type === 'countersign') return `"${a.meaning}" on ${a.obligation.title}. Reason: ${a.reason}`;
     if (a.type === 'change') return `${a.rationale ? `Rationale: ${a.rationale}. ` : ''}Raised: ${a.raised.length ? a.raised.join('; ') : 'nothing'}`;
+    if (a.type === 'export') return `${a.summary}. Record SHA-256 ${a.recordHash.slice(0, 12)}, covers entries 1-${a.coversThrough}`;
     if (a.type.startsWith('release')) return `${a.open} open obligation(s), ${a.gaps} gap(s)`;
     return a.summary || '';
   };
-  const TYPE = { change: 'Change', countersign: 'Countersignature', baseline: 'Baseline', 'release-blocked': 'Release blocked', 'release-allowed': 'Release allowed' };
+  const TYPE = { change: 'Change', countersign: 'Countersignature', baseline: 'Baseline', 'release-blocked': 'Release blocked', 'release-allowed': 'Release allowed', export: 'Confluence record' };
   return (
     <Stack space="space.200">
       <SectionMessage appearance={v.ok ? 'success' : 'error'} title={v.ok ? `Audit chain intact: ${v.checked} ${v.checked === 1 ? 'entry' : 'entries'} verified` : `Audit chain BROKEN at entry #${v.brokenAt}`}>
@@ -143,6 +134,7 @@ function App() {
   const [o, setO] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [exported, setExported] = useState(null);
   const load = () => invoke('getOverview').then(setO).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   const loadSample = async () => {
@@ -150,6 +142,18 @@ function App() {
     setError(null);
     try {
       await invoke('loadSample');
+      await load();
+    } catch (e) {
+      setError(e.message || String(e));
+    }
+    setBusy(false);
+  };
+
+  const exportRecord = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setExported(await invoke('exportRecord'));
       await load();
     } catch (e) {
       setError(e.message || String(e));
@@ -175,11 +179,19 @@ function App() {
   return (
     <Stack space="space.200">
       {err}
+      {exported ? (
+        <SectionMessage appearance="success" title="Record exported to Confluence">
+          <Text><Link href={exported.url} openNewTab>{exported.title}</Link>. Its SHA-256 is sealed in the audit trail.</Text>
+        </SectionMessage>
+      ) : null}
       <Inline space="space.100" alignBlock="center" spread="space-between">
         <Inline space="space.100" alignBlock="center">
           <Lozenge appearance={r.ready ? 'success' : 'removed'} isBold>{r.ready ? 'Release ready' : 'Release blocked'}</Lozenge>
         </Inline>
-        <Button onClick={load} iconBefore="refresh">Refresh</Button>
+        <Inline space="space.100">
+          <Button onClick={exportRecord} isDisabled={busy}>{busy ? 'Working…' : 'Export record to Confluence'}</Button>
+          <Button onClick={load} iconBefore="refresh">Refresh</Button>
+        </Inline>
       </Inline>
       <Text>Project <Strong>{o.projectKey}</Strong>: {r.counts.hazard || 0} hazards, {r.counts.riskControl || 0} risk controls, {r.counts.requirement || 0} requirements, {r.counts.test || 0} verification tests. Changes by AI agents are labelled, traced and held until a person countersigns.</Text>
       <Tabs id="countersign-tabs">

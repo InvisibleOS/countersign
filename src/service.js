@@ -107,7 +107,7 @@ async function readinessView(who, projectKey) {
   const r = e.readiness(graph, open);
   const counts = {};
   for (const n of Object.values(graph.nodes)) counts[n.kind] = (counts[n.kind] || 0) + 1;
-  return { ...r, message: e.blockMessage(graph, r), counts, nodes: graph.nodes, up: graph.up, down: graph.down };
+  return { ...r, message: e.blockMessage(graph, r), matrix: e.traceMatrix(graph, open), counts, nodes: graph.nodes };
 }
 
 async function auditView() {

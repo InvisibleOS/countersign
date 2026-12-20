@@ -169,12 +169,22 @@ permissions:
     - read:jira-user
     - manage:jira-configuration
     - storage:app
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - write:confluence-space
+    - write:confluence-content
 app:
   runtime:
     name: nodejs26.x
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/e817b98a-033b-46c1-a1e3-aee1ada392e7
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   rovo:
     tag: csign
     description: Traceability and human countersign for AI-agent changes in regulated software

@@ -53,6 +53,12 @@ assert.match(msg, /SRS-12 \(P-3\) changed by Rovo agent on 2026-12-20/);
 assert.match(msg, /VT-21 \(P-4\): Re-verify/);
 assert.equal(e.readiness(e.buildGraph(issues.slice(0, 5)), []).ready, true);
 
+// Trace matrix: SRS-12 has two tests (rows open while obligations are), SRS-31 has none.
+const m = e.traceMatrix(g, obs);
+assert.deepEqual(m.map((x) => `${x.requirement}/${x.test}/${x.traced}`), ['P-3/P-4/false', 'P-3/P-5/false', 'P-6/null/false']);
+assert.deepEqual(m[0].hazards, ['P-1']);
+assert.equal(e.traceMatrix(g, []).filter((x) => x.traced).length, 2);
+
 // Hash chain: verifies, and any tampering is detected at the right entry.
 let prev = e.GENESIS;
 const chain = [];
