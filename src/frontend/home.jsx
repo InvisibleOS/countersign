@@ -5,7 +5,7 @@ import ForgeReconciler, {
   Stack, Tab, TabList, TabPanel, Tabs, Text, Strong, Em,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ActorLine, ActorLozenge, ClassLozenge, ItemLink, actorText, titleOf, when } from './common';
+import { ActorLine, ActorLozenge, ClassLozenge, ItemLink, actorText, refOf, titleOf, when } from './common';
 
 // The engine's trace matrix: one row per (requirement, verification test).
 function matrixRows(r) {
@@ -107,6 +107,37 @@ function Audit({ audit }) {
   );
 }
 
+// Getting-started tour: each step ticks itself from the real audit trail and readiness.
+function Tour({ r, audit, onExport, busy }) {
+  const has = (t) => audit.entries.some((a) => a.type === t);
+  const keyOf = (ref) => Object.keys(r.nodes).find((k) => refOf(r.nodes[k].summary, k) === ref);
+  const rel = keyOf('REL-2.4');
+  const link = (ref) => (keyOf(ref) ? <ItemLink k={keyOf(ref)} summary={r.nodes[keyOf(ref)].summary} /> : ref);
+  const steps = [
+    [has('change'), <Text>Open <Strong>Ask Rovo</Strong> (top right), pick the <Strong>Countersign</Strong> agent and send <Code>Work on CR-104</Code>. Reply <Code>Yes</Code> if asked, then <Strong>Confirm</Strong>.</Text>],
+    [has('change') && (r.open.length > 0 || has('countersign')), <Text>Open {link('SRS-12')} and select <Strong>Sign-off</Strong> under Apps: the agent's change raised obligations on 4 items.</Text>],
+    [has('release-blocked'), <Text>Try moving {link('REL-2.4')} to <Strong>Done</Strong>. Jira refuses while obligations are open.</Text>],
+    [has('countersign') && r.open.length === 0, <Text>Countersign each item on the <Strong>Release readiness</Strong> tab (open it, then <Strong>Countersign…</Strong> in its Sign-off panel).</Text>],
+    [has('release-allowed'), <Text>Move {link('REL-2.4')} to <Strong>Done</Strong> again. Now it passes.</Text>],
+    [has('export'), <Inline space="space.100" alignBlock="center"><Text>Export the signed record to Confluence.</Text><Button spacing="compact" onClick={onExport} isDisabled={busy}>Export</Button></Inline>],
+  ];
+  const done = steps.filter((s) => s[0]).length;
+  if (!rel || done === steps.length) return null;
+  return (
+    <SectionMessage appearance="discovery" title={`Try it: ${done} of ${steps.length} done (about 8 minutes)`}>
+      <Stack space="space.100">
+        {steps.map(([ok, body], i) => (
+          <Inline key={i} space="space.100" alignBlock="start">
+            <Lozenge appearance={ok ? 'success' : 'default'} isBold={ok}>{ok ? 'Done' : `Step ${i + 1}`}</Lozenge>
+            {body}
+          </Inline>
+        ))}
+        <Text>Each step ticks itself from the audit trail. Select <Strong>Refresh</Strong> after each one. <Strong>Setup → Reload sample</Strong> starts over.</Text>
+      </Stack>
+    </SectionMessage>
+  );
+}
+
 function Setup({ onLoad, busy, projectKey, gateOn }) {
   return (
     <Stack space="space.200">
@@ -193,6 +224,7 @@ function App() {
           <Button onClick={load} iconBefore="refresh">Refresh</Button>
         </Inline>
       </Inline>
+      <Tour r={r} audit={o.audit} onExport={exportRecord} busy={busy} />
       <Text>Project <Strong>{o.projectKey}</Strong>: {r.counts.hazard || 0} hazards, {r.counts.riskControl || 0} risk controls, {r.counts.requirement || 0} requirements, {r.counts.test || 0} verification tests. Changes by AI agents are labelled, traced and held until a person countersigns.</Text>
       <Tabs id="countersign-tabs">
         <TabList>

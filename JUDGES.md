@@ -17,6 +17,8 @@ You should see:
 - **Audit trail (1)**: "Audit chain intact: 1 entry verified";
 - **Setup** tab: "The release gate is on". Countersign added its validator to every transition into Done in PUMP's workflow.
 
+The page also shows a **Try it** checklist with the steps below. Each step ticks itself off from the audit trail as you go, so you can follow it without this guide.
+
 Everything is fictional. To start again from scratch, use **Setup → Reload sample and reset Countersign**.
 
 ## 3. An AI agent makes a regulated change (2 minutes)
