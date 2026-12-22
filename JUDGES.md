@@ -21,9 +21,9 @@ Everything is fictional. To start again from scratch, use **Setup → Reload sam
 
 ## 3. An AI agent makes a regulated change (2 minutes)
 
-1. Select **Ask Rovo** (top right) → the agent menu → search **Countersign** → select it.
+1. Select **Ask Rovo** (top right; your site needs Rovo turned on) → the agent menu → search **Countersign** → select it.
 2. Send: `Work on CR-104`
-3. The agent reads CR-104 and SRS-12's trace, and explains the impact. Then it proposes the change through the **Propose change** action. Rovo shows a **Please review** card; select **Confirm selected**.
+3. The agent reads CR-104 and SRS-12's trace, and explains the impact. If it asks whether to go ahead, reply `Yes`. It then proposes the change through the **Propose change** action. Rovo shows a **Please review** card; select **Confirm selected**.
 
 You should see that SRS-12 (PUMP-6) now says "greater than **20.0 U**". The rest of the sentence is unchanged, and so is the summary.
 
