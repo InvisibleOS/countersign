@@ -141,8 +141,9 @@ async function addReleaseGate(projectId, releaseTypeId) {
 async function loadSample() {
   const me = await myself();
   await ensureLinkTypes();
-  const typeIds = await ensureIssueTypes();
+  // Project first: on a new site its template is what creates the global Task type CR-104 uses.
   const project = await ensureProject(me);
+  const typeIds = await ensureIssueTypes();
   await addTypesToProject(project.id, typeIds);
   // ponytail: best effort; if Jira refuses (e.g. a locked workflow) the Setup tab shows the manual steps.
   const gateOn = await addReleaseGate(project.id, typeIds.release).catch((err) => {
